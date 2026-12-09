@@ -1,0 +1,58 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="breadcrumbItems()"
+    title="Compliance Alerts & Operational Notifications"
+    description="Live compliance monitoring driven by tenant Control Panel alert thresholds across documents, licences, maintenance, delays, and approvals.">
+    <div actions class="flex items-center gap-2">
+      <a [routerLink]="'/' + role() + '/ctrl_panel'" class="px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Alert Thresholds Config</a>
+      <button type="button" (click)="loadAlerts()" class="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 cursor-pointer"><svg lucideRotateCcw class="w-3.5 h-3.5" /></button>
+    </div>
+  </app-breadcrumb>
+
+  <!-- Threshold Info Strip -->
+  <div class="bg-blue-50/70 border border-blue-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-4 text-xs text-blue-900">
+    <span class="font-bold">Active Tenant Alert Windows:</span>
+    <span>Vehicle Docs: <strong>{{ alertsData().thresholds?.docWindow }} days</strong></span>
+    <span>Driver Licences: <strong>{{ alertsData().thresholds?.licWindow }} days</strong></span>
+    <span>Maintenance Due: <strong>{{ alertsData().thresholds?.maintWindow }} days / 1,000 km</strong></span>
+  </div>
+
+  <!-- 8 Alert Category Tabs with Badges -->
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1.5 flex flex-wrap gap-1.5">
+    @for (c of categoriesMeta; track c.id) {
+    <button type="button" (click)="selectCategory(c.id)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeCategory() === c.id ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideBell class="w-3.5 h-3.5" />
+      <span>{{ c.label }}</span>
+      <span class="px-1.5 py-0.5 rounded-full text-[10px]" [ngClass]="activeCategory() === c.id ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700'">
+        {{ getCountForCategory(c.id) }}
+      </span>
+    </button>
+    }
+  </div>
+
+  @if (isLoading()) { <app-loading /> } @else {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden text-xs">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+            @for (col of activeColumns(); track col) { <th class="px-4 py-3 whitespace-nowrap">{{ col }}</th> }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (row of activeRows(); track $index) {
+          <tr class="hover:bg-rose-50/30">
+            @for (col of activeColumns(); track col) {
+              <td class="px-4 py-3 whitespace-nowrap">{{ row[col] ?? '—' }}</td>
+            }
+          </tr>
+          } @empty {
+            <tr><td colspan="10" class="p-8 text-center text-emerald-600 font-semibold">All clear — no active alerts in this category!</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+</div>

@@ -11,6 +11,16 @@ import { UserManagementFormComponent } from './user-management/user-management-f
 import { SetupModuleComponent } from './setup-module/setup-module.component';
 import { ControlPanelComponent } from './control-panel/control-panel.component';
 import { ThemeStyleComponent } from './theme-style/theme-style.component';
+import { DriverManagementComponent } from './tms/drivers/driver-management.component';
+import { OrderShipmentComponent } from './tms/orders/order-shipment.component';
+import { TripManagementComponent } from './tms/trips/trip-management.component';
+import { ApprovalWorkflowComponent } from './tms/approvals/approval-workflow.component';
+import { DispatchManagementComponent } from './tms/dispatch/dispatch-management.component';
+import { TripExecutionComponent } from './tms/execution/trip-execution.component';
+import { MaintenanceManagementComponent } from './tms/maintenance/maintenance-management.component';
+import { FuelExpenseManagementComponent } from './tms/fuel-expenses/fuel-expense-management.component';
+import { ReportsAnalyticsComponent } from './tms/reports/reports-analytics.component';
+import { NotificationsAlertsComponent } from './tms/alerts/notifications-alerts.component';
 import { authGuard } from './core/guards/auth.guard';
 import { AuthService } from './core/services/auth.service';
 
@@ -37,6 +47,26 @@ export const routes: Routes = [
       { path: 'master/:masterCode', component: DynamicMasterListComponent },
       { path: 'master/:masterCode/create', component: DynamicMasterFormComponent },
       { path: 'master/:masterCode/edit/:id', component: DynamicMasterFormComponent },
+      { path: 'drivers', redirectTo: 'drivers/profile', pathMatch: 'full' },
+      { path: 'drivers/:tab', component: DriverManagementComponent },
+      { path: 'orders', redirectTo: 'orders/transport-orders', pathMatch: 'full' },
+      { path: 'orders/:tab', component: OrderShipmentComponent },
+      { path: 'trips', redirectTo: 'trips/planning', pathMatch: 'full' },
+      { path: 'trips/:tab', component: TripManagementComponent },
+      { path: 'approvals', redirectTo: 'approvals/pending', pathMatch: 'full' },
+      { path: 'approvals/:tab', component: ApprovalWorkflowComponent },
+      { path: 'dispatch', redirectTo: 'dispatch/planning', pathMatch: 'full' },
+      { path: 'dispatch/:tab', component: DispatchManagementComponent },
+      { path: 'execution', redirectTo: 'execution/start', pathMatch: 'full' },
+      { path: 'execution/:tab', component: TripExecutionComponent },
+      { path: 'maintenance', redirectTo: 'maintenance/schedule', pathMatch: 'full' },
+      { path: 'maintenance/:tab', component: MaintenanceManagementComponent },
+      { path: 'fuel-expenses', redirectTo: 'fuel-expenses/fuel-entry', pathMatch: 'full' },
+      { path: 'fuel-expenses/:tab', component: FuelExpenseManagementComponent },
+      { path: 'reports', redirectTo: 'reports/vehicle-utilization', pathMatch: 'full' },
+      { path: 'reports/:tab', component: ReportsAnalyticsComponent },
+      { path: 'alerts', redirectTo: 'alerts/vehicle-docs', pathMatch: 'full' },
+      { path: 'alerts/:tab', component: NotificationsAlertsComponent },
       { path: 'employees', component: DashboardHandler },
       { path: 'attendance', component: DashboardHandler },
       { path: 'payroll', component: DashboardHandler },
@@ -166,5 +196,15 @@ export const routes: Routes = [
     },
     pathMatch: 'full',
   },
+  { path: 'drivers/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/drivers/${r.params['tab']}` },
+  { path: 'orders/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/orders/${r.params['tab']}` },
+  { path: 'trips/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/trips/${r.params['tab']}` },
+  { path: 'approvals/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/approvals/${r.params['tab']}` },
+  { path: 'dispatch/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/dispatch/${r.params['tab']}` },
+  { path: 'execution/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/execution/${r.params['tab']}` },
+  { path: 'maintenance/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/maintenance/${r.params['tab']}` },
+  { path: 'fuel-expenses/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/fuel-expenses/${r.params['tab']}` },
+  { path: 'reports/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/reports/${r.params['tab']}` },
+  { path: 'alerts/:tab', redirectTo: (r) => `${inject(AuthService).primaryRole()}/alerts/${r.params['tab']}` },
   { path: '**', redirectTo: '' },
 ];

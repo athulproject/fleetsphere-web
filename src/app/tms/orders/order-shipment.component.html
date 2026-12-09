@@ -1,0 +1,405 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="breadcrumbItems()"
+    title="Order & Shipment Operations"
+    description="Manage customer transport orders, shipments, payload planning, fleet/transporter allocation, pickup & delivery schedules.">
+    <div actions class="flex items-center gap-2">
+      <a [routerLink]="'/' + role() + '/master/cargo-type'" class="px-3 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Cargo Types</a>
+      <a [routerLink]="'/' + role() + '/master/uom'" class="px-3 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold">UOM Master</a>
+      <button type="button" (click)="showOrderForm.set(!showOrderForm())"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+        <svg lucidePlus class="w-3.5 h-3.5" /> New Transport Order
+      </button>
+      <button type="button" (click)="loadAll()" class="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 cursor-pointer" title="Refresh">
+        <svg lucideRotateCcw class="w-3.5 h-3.5" />
+      </button>
+    </div>
+  </app-breadcrumb>
+
+  <!-- Tabs -->
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1.5 flex flex-wrap gap-1.5">
+    <button type="button" (click)="switchTab('transport-orders')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'transport-orders' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucidePackage class="w-3.5 h-3.5" /> Transport Order
+    </button>
+    <button type="button" (click)="switchTab('shipments')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'shipments' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucidePackage class="w-3.5 h-3.5" /> Shipment Management
+    </button>
+    <button type="button" (click)="switchTab('load-planning')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'load-planning' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideLayers class="w-3.5 h-3.5" /> Load Planning
+    </button>
+    <button type="button" (click)="switchTab('allocation')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'allocation' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideGitBranch class="w-3.5 h-3.5" /> Order Allocation
+    </button>
+    <button type="button" (click)="switchTab('pickup-scheduling')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'pickup-scheduling' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideCalendar class="w-3.5 h-3.5" /> Pickup Scheduling
+    </button>
+    <button type="button" (click)="switchTab('delivery-scheduling')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'delivery-scheduling' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideCalendar class="w-3.5 h-3.5" /> Delivery Scheduling
+    </button>
+    <button type="button" (click)="switchTab('cancellation')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'cancellation' ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideCircleX class="w-3.5 h-3.5" /> Order Cancellation
+    </button>
+  </div>
+
+  <!-- Create Order Form -->
+  @if (showOrderForm()) {
+  <div class="bg-white p-5 rounded-xl border border-blue-200 shadow-xs space-y-4">
+    <h3 class="text-sm font-bold text-slate-900">Create Transport Order & Initial Shipment</h3>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Customer *</label>
+        <select [(ngModel)]="orderForm().customer_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Customer</option>
+          @for (c of lookups().customers; track c.id) {
+            <option [value]="c.id">{{ c.customer_name }} ({{ c.customer_code }})</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Pickup Location</label>
+        <select [(ngModel)]="orderForm().pickup_location_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Pickup Site</option>
+          @for (l of lookups().locations; track l.id) { <option [value]="l.id">{{ l.location_name }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Delivery Location</label>
+        <select [(ngModel)]="orderForm().delivery_location_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Delivery Site</option>
+          @for (l of lookups().locations; track l.id) { <option [value]="l.id">{{ l.location_name }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Branch Allocation</label>
+        <select [(ngModel)]="orderForm().allocated_branch_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Unallocated</option>
+          @for (b of lookups().branches; track b.id) { <option [value]="b.id">{{ b.branch_name }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Service Mode</label>
+        <select [(ngModel)]="orderForm().service_mode" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="OWN_FLEET">Company Own Fleet</option>
+          <option value="TRANSPORTER">Third-Party Transporter</option>
+        </select>
+      </div>
+      @if (orderForm().service_mode === 'TRANSPORTER') {
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Preferred Transporter</label>
+        <select [(ngModel)]="orderForm().preferred_vendor_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Vendor</option>
+          @for (v of lookups().vendors; track v.id) { <option [value]="v.id">{{ v.vendor_name }}</option> }
+        </select>
+      </div>
+      }
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Cargo Type</label>
+        <select [(ngModel)]="orderForm().cargo_type_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Cargo</option>
+          @for (ct of lookups().cargoTypes; track ct.id) { <option [value]="ct.id">{{ ct.cargo_name }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Consignment Description</label>
+        <input type="text" [(ngModel)]="orderForm().item_description" placeholder="e.g. FMCG Pallets" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Weight (MT)</label>
+        <input type="number" step="0.1" [(ngModel)]="orderForm().total_weight" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Volume (Cu Ft)</label>
+        <input type="number" [(ngModel)]="orderForm().total_volume" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Quoted Freight (₹)</label>
+        <input type="number" [(ngModel)]="orderForm().quoted_freight_amount" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Priority</label>
+        <select [(ngModel)]="orderForm().priority" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="Normal">Normal</option>
+          <option value="High">High</option>
+          <option value="Urgent">Urgent</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button type="button" (click)="showOrderForm.set(false)" class="px-3 py-1.5 border border-slate-200 rounded-lg text-xs">Cancel</button>
+      <button type="button" (click)="createOrder()" [disabled]="isSaving()" class="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold cursor-pointer">Save Transport Order</button>
+    </div>
+  </div>
+  }
+
+  @if (isLoading()) {
+    <app-loading />
+  } @else {
+
+  <!-- ORDERS TABLE (Used for Transport Order, Allocation, Pickup/Delivery Scheduling, Cancellation) -->
+  @if (activeTab() !== 'shipments' && activeTab() !== 'load-planning') {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+    <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
+      <div class="relative">
+        <svg lucideSearch class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+        <input type="text" [(ngModel)]="searchQuery" placeholder="Search order #, customer, status..."
+          class="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg w-72" />
+      </div>
+      <span class="text-xs text-slate-500 font-medium">{{ filteredOrders().length }} Orders</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+            <th class="px-4 py-3">Order #</th>
+            <th class="px-4 py-3">Customer</th>
+            <th class="px-4 py-3">Mode / Branch</th>
+            <th class="px-4 py-3">Load</th>
+            <th class="px-4 py-3">Pickup / Delivery</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3 text-right">Workflow Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          @for (o of filteredOrders(); track o.id) {
+          <tr class="hover:bg-slate-50/60">
+            <td class="px-4 py-3 font-mono font-bold text-blue-600">{{ o.order_number }}</td>
+            <td class="px-4 py-3">
+              <div class="font-semibold text-slate-900">{{ o.customer_name }}</div>
+              <div class="text-[11px] text-slate-400">{{ o.origin_city_name || 'Origin' }} → {{ o.destination_city_name || 'Dest' }}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-slate-800">{{ o.service_mode }}</div>
+              <div class="text-[11px] text-slate-500">{{ o.allocated_branch_name || 'Unallocated' }}</div>
+            </td>
+            <td class="px-4 py-3 font-semibold">{{ o.total_weight }} MT <span class="text-slate-400 font-normal">({{ o.shipment_count }} shps)</span></td>
+            <td class="px-4 py-3 text-[11px] text-slate-600">
+              <div>P: {{ o.requested_pickup_date ? (o.requested_pickup_date | date:'short') : 'TBD' }}</div>
+              <div>D: {{ o.requested_delivery_date ? (o.requested_delivery_date | date:'short') : 'TBD' }}</div>
+            </td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border" [ngClass]="statusColor(o.order_status)">{{ o.order_status }}</span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              @if (o.order_status !== 'CANCELLED' && o.order_status !== 'DELIVERED') {
+              <button type="button" (click)="openOrderAction(o)"
+                class="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 rounded-md text-[11px] font-semibold cursor-pointer">
+                @if (activeTab() === 'allocation') { Allocate }
+                @else if (activeTab() === 'pickup-scheduling' || activeTab() === 'delivery-scheduling') { Schedule }
+                @else if (activeTab() === 'cancellation') { Cancel Order }
+                @else { Manage }
+              </button>
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- TAB: SHIPMENTS -->
+  @if (activeTab() === 'shipments') {
+  <div class="space-y-4">
+    <div class="flex justify-end">
+      <button type="button" (click)="showShipmentForm.set(!showShipmentForm())"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 text-white rounded-lg text-xs font-semibold cursor-pointer">
+        <svg lucidePlus class="w-3.5 h-3.5" /> Add Shipment Line
+      </button>
+    </div>
+
+    @if (showShipmentForm()) {
+    <div class="bg-white p-4 rounded-xl border border-indigo-200 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+      <select [(ngModel)]="shipmentForm().order_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Select Parent Order</option>
+        @for (o of orders(); track o.id) { <option [value]="o.id">{{ o.order_number }} - {{ o.customer_name }}</option> }
+      </select>
+      <input type="text" [(ngModel)]="shipmentForm().item_description" placeholder="Item Description *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <select [(ngModel)]="shipmentForm().cargo_type_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Cargo Type</option>
+        @for (ct of lookups().cargoTypes; track ct.id) { <option [value]="ct.id">{{ ct.cargo_name }}</option> }
+      </select>
+      <input type="number" step="0.1" [(ngModel)]="shipmentForm().weight_tons" placeholder="Weight (MT)" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <div class="md:col-span-4 flex justify-end gap-2">
+        <button type="button" (click)="showShipmentForm.set(false)" class="px-3 py-1.5 border border-slate-200 rounded-lg">Cancel</button>
+        <button type="button" (click)="createShipment()" class="px-4 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold cursor-pointer">Add Shipment</button>
+      </div>
+    </div>
+    }
+
+    <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+              <th class="px-4 py-3">Shipment #</th>
+              <th class="px-4 py-3">Order #</th>
+              <th class="px-4 py-3">Cargo & Item</th>
+              <th class="px-4 py-3">Weight / Volume</th>
+              <th class="px-4 py-3">Assigned Trip</th>
+              <th class="px-4 py-3">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-xs">
+            @for (s of shipments(); track s.id) {
+            <tr class="hover:bg-slate-50/60">
+              <td class="px-4 py-3 font-mono font-bold text-indigo-600">{{ s.shipment_number }}</td>
+              <td class="px-4 py-3 font-mono">{{ s.order_number }}</td>
+              <td class="px-4 py-3">
+                <div class="font-semibold text-slate-900">{{ s.item_description }}</div>
+                <div class="text-[11px] text-slate-400">{{ s.cargo_name || 'Standard' }}</div>
+              </td>
+              <td class="px-4 py-3">{{ s.weight_tons }} MT / {{ s.volume_cft }} CFT</td>
+              <td class="px-4 py-3 font-mono text-blue-600">{{ s.trip_number || 'Unassigned' }}</td>
+              <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border" [ngClass]="statusColor(s.shipment_status)">{{ s.shipment_status }}</span></td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- TAB: LOAD PLANNING -->
+  @if (activeTab() === 'load-planning') {
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">1. Select Pending Shipments to Consolidate</h3>
+      <div class="divide-y divide-slate-100">
+        @for (s of shipments(); track s.id) {
+        <label class="flex items-center justify-between py-2.5 px-2 hover:bg-slate-50 rounded-lg cursor-pointer text-xs">
+          <div class="flex items-center gap-3">
+            <input type="checkbox" [checked]="selectedShipmentIds().includes(s.id)" (change)="toggleShipmentSelect(s.id)" />
+            <div>
+              <div class="font-semibold text-slate-900">{{ s.shipment_number }} — {{ s.item_description }}</div>
+              <div class="text-[11px] text-slate-500">Order {{ s.order_number }} • {{ s.customer_name }}</div>
+            </div>
+          </div>
+          <div class="text-right font-mono font-semibold text-slate-700">{{ s.weight_tons }} MT / {{ s.volume_cft }} CFT</div>
+        </label>
+        }
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 space-y-4 text-xs h-fit">
+      <h3 class="text-sm font-bold text-slate-900">2. Validate Vehicle Capacity</h3>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Fleet Source</label>
+        <select [(ngModel)]="loadPlanMode" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="COMPANY">Company-Owned Vehicle</option>
+          <option value="TRANSPORTER">Third-Party Transporter Vehicle</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Target Vehicle</label>
+        <select [(ngModel)]="loadPlanVehicleId" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Vehicle</option>
+          @if (loadPlanMode() === 'COMPANY') {
+            @for (v of lookups().companyVehicles; track v.id) {
+              <option [value]="v.id">{{ v.vehicle_number }} ({{ v.load_capacity_tons }} MT)</option>
+            }
+          } @else {
+            @for (vv of lookups().vendorVehicles; track vv.id) {
+              <option [value]="vv.id">{{ vv.vehicle_number }} ({{ vv.load_capacity_tons }} MT)</option>
+            }
+          }
+        </select>
+      </div>
+      <button type="button" (click)="runLoadPlanCheck()"
+        class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold cursor-pointer">
+        Check Load Utilization
+      </button>
+
+      @if (loadPlanResult()) {
+      <div class="p-3.5 rounded-xl border space-y-2" [ngClass]="loadPlanResult().isOverweight ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'">
+        <div class="font-bold text-slate-900">{{ loadPlanResult().vehicleLabel }}</div>
+        <div class="flex justify-between"><span>Combined Load:</span><span class="font-bold">{{ loadPlanResult().loadTons }} / {{ loadPlanResult().vehCapacityTons }} MT ({{ loadPlanResult().weightUtilPct }}%)</span></div>
+        <div class="flex justify-between"><span>Volume Utilization:</span><span class="font-bold">{{ loadPlanResult().loadVol }} / {{ loadPlanResult().vehVolumeCft }} CFT ({{ loadPlanResult().volumeUtilPct }}%)</span></div>
+        <div class="text-[11px] font-semibold" [ngClass]="loadPlanResult().allowedByPolicy ? 'text-emerald-700' : 'text-rose-700'">
+          {{ loadPlanResult().allowedByPolicy ? 'Load approved by tenant policy.' : 'Blocked: Overweight payload violates tenant Control Panel rule!' }}
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+  }
+  }
+
+  <!-- ORDER WORKFLOW ACTION MODAL -->
+  @if (actionOrder()) {
+  <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-5 space-y-4 text-xs">
+      <h3 class="text-sm font-bold text-slate-900">Manage Order {{ actionOrder().order_number }}</h3>
+
+      @if (activeTab() === 'allocation' || activeTab() === 'transport-orders') {
+      <div class="p-3 bg-slate-50 rounded-xl space-y-3">
+        <div class="font-bold text-slate-700">Order Allocation</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Branch</label>
+            <select [(ngModel)]="allocForm().allocated_branch_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white">
+              <option value="">Select Branch</option>
+              @for (b of lookups().branches; track b.id) { <option [value]="b.id">{{ b.branch_name }}</option> }
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Service Mode</label>
+            <select [(ngModel)]="allocForm().service_mode" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white">
+              <option value="OWN_FLEET">Own Fleet</option>
+              <option value="TRANSPORTER">Third-Party Transporter</option>
+            </select>
+          </div>
+        </div>
+        @if (allocForm().service_mode === 'TRANSPORTER') {
+        <div>
+          <label class="block font-semibold mb-1">Transporter Vendor</label>
+          <select [(ngModel)]="allocForm().preferred_vendor_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white">
+            <option value="">Select Transporter</option>
+            @for (v of lookups().vendors; track v.id) { <option [value]="v.id">{{ v.vendor_name }}</option> }
+          </select>
+        </div>
+        }
+        <button type="button" (click)="submitAllocation()" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">Save Allocation</button>
+      </div>
+      }
+
+      @if (activeTab() === 'pickup-scheduling' || activeTab() === 'delivery-scheduling' || activeTab() === 'transport-orders') {
+      <div class="p-3 bg-slate-50 rounded-xl space-y-3">
+        <div class="font-bold text-slate-700">Pickup & Delivery Schedule</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Pickup Date & Time</label>
+            <input type="datetime-local" [(ngModel)]="schedForm().requested_pickup_date" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Delivery Date & Time</label>
+            <input type="datetime-local" [(ngModel)]="schedForm().requested_delivery_date" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white" />
+          </div>
+        </div>
+        <button type="button" (click)="submitSchedule()" class="px-3.5 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold cursor-pointer">Update Schedule</button>
+      </div>
+      }
+
+      @if (activeTab() === 'cancellation' || activeTab() === 'transport-orders') {
+      <div class="p-3 bg-rose-50 rounded-xl space-y-2 border border-rose-200">
+        <div class="font-bold text-rose-800">Cancel Order</div>
+        <input type="text" [(ngModel)]="cancelReason" placeholder="Enter mandatory cancellation reason..." class="w-full px-3 py-2 border border-rose-200 rounded-lg bg-white" />
+        <button type="button" (click)="submitCancellation()" class="px-3.5 py-1.5 bg-rose-600 text-white rounded-lg font-semibold cursor-pointer">Confirm Order Cancellation</button>
+      </div>
+      }
+
+      <div class="flex justify-end">
+        <button type="button" (click)="actionOrder.set(null)" class="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

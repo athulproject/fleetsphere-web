@@ -1,0 +1,261 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="breadcrumbItems()"
+    title="Trip Execution, Tracking & Proof of Delivery"
+    description="Execute dispatched trips end-to-end: start odometer, route stop logs, pickup/delivery confirmations, POD capture, incidents, delays & trip closure.">
+    <div actions>
+      <button type="button" (click)="loadOverview()" class="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 cursor-pointer"><svg lucideRotateCcw class="w-3.5 h-3.5" /></button>
+    </div>
+  </app-breadcrumb>
+
+  <!-- 9 Submenu Tabs -->
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1.5 flex flex-wrap gap-1">
+    <button type="button" (click)="switchTab('start')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'start' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideNavigation class="w-3.5 h-3.5" /> Trip Start</button>
+    <button type="button" (click)="switchTab('tracking')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'tracking' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideMapPin class="w-3.5 h-3.5" /> Tracking</button>
+    <button type="button" (click)="switchTab('stops')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'stops' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideMap class="w-3.5 h-3.5" /> Stops</button>
+    <button type="button" (click)="switchTab('pickup')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'pickup' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucidePackage class="w-3.5 h-3.5" /> Pickup</button>
+    <button type="button" (click)="switchTab('delivery')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'delivery' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideCircleCheck class="w-3.5 h-3.5" /> Delivery</button>
+    <button type="button" (click)="switchTab('pod')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'pod' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideFileText class="w-3.5 h-3.5" /> Proof of Delivery</button>
+    <button type="button" (click)="switchTab('incidents')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'incidents' ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideTriangleAlert class="w-3.5 h-3.5" /> Incidents</button>
+    <button type="button" (click)="switchTab('delays')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'delays' ? 'bg-amber-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideClock class="w-3.5 h-3.5" /> Delays</button>
+    <button type="button" (click)="switchTab('closure')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'closure' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideShield class="w-3.5 h-3.5" /> Trip Closure</button>
+  </div>
+
+  @if (isLoading()) { <app-loading /> } @else {
+
+  <!-- TRIP START -->
+  @if (activeTab() === 'start') {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden text-xs">
+    <div class="p-4 border-b border-slate-100 font-bold text-slate-900">Dispatched / Approved Trips Ready to Start</div>
+    <table class="w-full text-left border-collapse">
+      <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Trip #</th><th class="px-4 py-3">Vehicle & Driver</th><th class="px-4 py-3">Route</th><th class="px-4 py-3">Start Odometer (KM)</th><th class="px-4 py-3 text-right">Action</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (t of startableTrips(); track t.id) {
+        <tr>
+          <td class="px-4 py-3 font-mono font-bold text-blue-600">{{ t.trip_number }} ({{ t.trip_status }})</td>
+          <td class="px-4 py-3">{{ t.vehicle_number }} • {{ t.driver_name }}</td>
+          <td class="px-4 py-3">{{ t.route_name }}</td>
+          <td class="px-4 py-3"><input type="number" [ngModel]="startOdo()[t.id] ?? t.start_odometer" (ngModelChange)="startOdo()[t.id] = $event" class="w-32 px-2.5 py-1 border border-slate-200 rounded-md" /></td>
+          <td class="px-4 py-3 text-right"><button type="button" (click)="startTrip(t)" class="px-3 py-1 bg-blue-600 text-white rounded-md font-semibold cursor-pointer">Start Trip</button></td>
+        </tr>
+        } @empty { <tr><td colspan="5" class="p-8 text-center text-slate-400">No trips waiting to start.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  <!-- TRIP TRACKING -->
+  @if (activeTab() === 'tracking') {
+  <div class="space-y-4 text-xs">
+    <div class="bg-white p-4 rounded-xl border border-slate-200/80 grid grid-cols-1 md:grid-cols-5 gap-3">
+      <select [(ngModel)]="trackForm().trip_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Select Active Trip *</option>
+        @for (t of activeTransitTrips(); track t.id) { <option [value]="t.id">{{ t.trip_number }} ({{ t.vehicle_number }})</option> }
+      </select>
+      <input type="text" [(ngModel)]="trackForm().checkpoint_location" placeholder="Checkpoint Location *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="number" [(ngModel)]="trackForm().odometer_km" placeholder="Odometer KM" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="text" [(ngModel)]="trackForm().status_note" placeholder="Transit Status Note" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <button type="button" (click)="logTracking()" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">Log Checkpoint</button>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Trip</th><th class="px-4 py-3">Location</th><th class="px-4 py-3">Odometer</th><th class="px-4 py-3">Status Note</th><th class="px-4 py-3">Time</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (tr of overview().tracking; track tr.id) {
+          <tr><td class="px-4 py-3 font-mono font-bold">{{ tr.trip_number }}</td><td class="px-4 py-3 font-semibold">{{ tr.checkpoint_location }}</td><td class="px-4 py-3 font-mono">{{ tr.odometer_km || '—' }}</td><td class="px-4 py-3">{{ tr.status_note }}</td><td class="px-4 py-3 text-slate-500">{{ tr.recorded_at | date:'short' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- STOP ARRIVAL / DEPARTURE -->
+  @if (activeTab() === 'stops') {
+  <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden text-xs">
+    <table class="w-full text-left border-collapse">
+      <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Trip</th><th class="px-4 py-3">Seq</th><th class="px-4 py-3">Stop Waypoint</th><th class="px-4 py-3">Arrival</th><th class="px-4 py-3">Departure</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Action</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (st of overview().stops; track st.id) {
+        <tr>
+          <td class="px-4 py-3 font-mono font-bold">{{ st.trip_number }}</td>
+          <td class="px-4 py-3">#{{ st.stop_sequence }}</td>
+          <td class="px-4 py-3 font-semibold">{{ st.stop_name }}</td>
+          <td class="px-4 py-3">{{ st.actual_arrival ? (st.actual_arrival | date:'short') : 'Pending' }}</td>
+          <td class="px-4 py-3">{{ st.actual_departure ? (st.actual_departure | date:'short') : 'Pending' }}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 font-semibold text-[10px]">{{ st.stop_status }}</span></td>
+          <td class="px-4 py-3 text-right space-x-1">
+            @if (st.stop_status === 'PENDING') { <button type="button" (click)="updateStop(st, 'ARRIVE')" class="px-2.5 py-1 bg-blue-600 text-white rounded-md cursor-pointer">Mark Arrived</button> }
+            @if (st.stop_status !== 'DEPARTED') { <button type="button" (click)="updateStop(st, 'DEPART')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-md cursor-pointer">Mark Departed</button> }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  <!-- PICKUP & DELIVERY CONFIRMATION -->
+  @if (activeTab() === 'pickup' || activeTab() === 'delivery') {
+  <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden text-xs">
+    <table class="w-full text-left border-collapse">
+      <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Shipment #</th><th class="px-4 py-3">Order / Customer</th><th class="px-4 py-3">Trip</th><th class="px-4 py-3">Item</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Confirm</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (s of overview().shipments; track s.id) {
+        <tr>
+          <td class="px-4 py-3 font-mono font-bold text-indigo-600">{{ s.shipment_number }}</td>
+          <td class="px-4 py-3">{{ s.order_number }} • {{ s.customer_name }}</td>
+          <td class="px-4 py-3 font-mono">{{ s.trip_number }}</td>
+          <td class="px-4 py-3">{{ s.item_description }} ({{ s.weight_tons }} MT)</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 font-semibold text-[10px]">{{ s.shipment_status }}</span></td>
+          <td class="px-4 py-3 text-right">
+            @if (activeTab() === 'pickup' && s.shipment_status !== 'DELIVERED') {
+              <button type="button" (click)="confirmPickup(s)" class="px-3 py-1 bg-blue-600 text-white rounded-md font-semibold cursor-pointer">Confirm Pickup</button>
+            } @else if (activeTab() === 'delivery' && s.shipment_status !== 'DELIVERED') {
+              <button type="button" (click)="selectShipmentForPod(s)" class="px-3 py-1 bg-emerald-600 text-white rounded-md font-semibold cursor-pointer">Capture Delivery & POD</button>
+            }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  <!-- PROOF OF DELIVERY -->
+  @if (activeTab() === 'pod') {
+  <div class="space-y-4 text-xs">
+    <div class="bg-white p-5 rounded-xl border border-emerald-200 space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">Record Proof of Delivery (POD)</h3>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <select [(ngModel)]="podForm().shipment_id" (ngModelChange)="podForm().trip_id = ''" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Shipment *</option>
+          @for (s of overview().shipments; track s.id) { <option [value]="s.id">{{ s.shipment_number }} ({{ s.trip_number }})</option> }
+        </select>
+        <select [(ngModel)]="podForm().trip_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Confirm Trip *</option>
+          @for (t of overview().trips; track t.id) { <option [value]="t.id">{{ t.trip_number }}</option> }
+        </select>
+        <select [(ngModel)]="podForm().delivery_status" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="DELIVERED">DELIVERED (Clean)</option>
+          <option value="PARTIAL">PARTIAL DELIVERY</option>
+          <option value="FAILED">DELIVERY FAILED</option>
+        </select>
+        <input type="text" [(ngModel)]="podForm().receiver_name" placeholder="Receiver Full Name *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+        <input type="text" [(ngModel)]="podForm().receiver_phone" placeholder="Receiver Phone" class="px-3 py-2 border border-slate-200 rounded-lg" />
+        <input type="text" [(ngModel)]="podForm().otp_or_signature_ref" placeholder="OTP / Signature Ref" class="px-3 py-2 border border-slate-200 rounded-lg" />
+        <input type="text" [(ngModel)]="podForm().failure_reason" placeholder="Damage / Failure Reason (if any)" class="px-3 py-2 border border-slate-200 rounded-lg" />
+        <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="podForm().damage_reported" /> Damage Reported</label>
+      </div>
+      <div class="flex justify-end"><button type="button" (click)="submitPod()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg font-semibold cursor-pointer">Save POD</button></div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">POD #</th><th class="px-4 py-3">Shipment / Trip</th><th class="px-4 py-3">Receiver</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Delivered At</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (p of overview().pods; track p.id) {
+          <tr>
+            <td class="px-4 py-3 font-mono font-bold text-emerald-600">{{ p.pod_number }}</td>
+            <td class="px-4 py-3">{{ p.shipment_number }} ({{ p.trip_number }})</td>
+            <td class="px-4 py-3">{{ p.receiver_name }} {{ p.receiver_phone ? '• ' + p.receiver_phone : '' }}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full font-semibold text-[10px]" [ngClass]="p.delivery_status === 'DELIVERED' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'">{{ p.delivery_status }}</span></td>
+            <td class="px-4 py-3">{{ p.delivered_at | date:'short' }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- INCIDENTS -->
+  @if (activeTab() === 'incidents') {
+  <div class="space-y-4 text-xs">
+    <div class="bg-white p-4 rounded-xl border border-rose-200 grid grid-cols-1 md:grid-cols-5 gap-3">
+      <select [(ngModel)]="incForm().trip_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Select Trip *</option>
+        @for (t of overview().trips; track t.id) { <option [value]="t.id">{{ t.trip_number }}</option> }
+      </select>
+      <select [(ngModel)]="incForm().incident_type" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="Breakdown">Breakdown</option><option value="Accident">Accident</option><option value="Route Blockage">Route Blockage</option><option value="Cargo Damage">Cargo Damage</option>
+      </select>
+      <select [(ngModel)]="incForm().severity" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option><option value="Critical">Critical</option>
+      </select>
+      <input type="text" [(ngModel)]="incForm().location" placeholder="Location" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="text" [(ngModel)]="incForm().description" placeholder="Incident Description *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <div class="md:col-span-5 flex justify-end"><button type="button" (click)="submitIncident()" class="px-4 py-2 bg-rose-600 text-white rounded-lg font-semibold cursor-pointer">Report Incident</button></div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Code</th><th class="px-4 py-3">Trip</th><th class="px-4 py-3">Type / Severity</th><th class="px-4 py-3">Description</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Action</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (i of overview().incidents; track i.id) {
+          <tr>
+            <td class="px-4 py-3 font-mono font-bold">{{ i.incident_code }}</td>
+            <td class="px-4 py-3 font-mono">{{ i.trip_number }}</td>
+            <td class="px-4 py-3">{{ i.incident_type }} ({{ i.severity }})</td>
+            <td class="px-4 py-3">{{ i.description }}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="i.status === 'RESOLVED' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'">{{ i.status }}</span></td>
+            <td class="px-4 py-3 text-right">@if (i.status !== 'RESOLVED') { <button type="button" (click)="resolveIncident(i)" class="px-2.5 py-1 bg-emerald-600 text-white rounded-md cursor-pointer">Resolve</button> }</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- DELAYS -->
+  @if (activeTab() === 'delays') {
+  <div class="space-y-4 text-xs">
+    <div class="bg-white p-4 rounded-xl border border-amber-200 grid grid-cols-1 md:grid-cols-5 gap-3">
+      <select [(ngModel)]="delayForm().trip_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Select Trip *</option>
+        @for (t of overview().trips; track t.id) { <option [value]="t.id">{{ t.trip_number }}</option> }
+      </select>
+      <select [(ngModel)]="delayForm().delay_reason" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="Traffic">Traffic</option><option value="Weather">Weather</option><option value="Mechanical">Mechanical</option><option value="Customer Loading Delay">Customer Loading Delay</option><option value="Permit/Checkpost">Permit/Checkpost</option>
+      </select>
+      <input type="number" [(ngModel)]="delayForm().delay_minutes" placeholder="Delay (Mins)" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="text" [(ngModel)]="delayForm().notes" placeholder="Notes" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <button type="button" (click)="submitDelay()" class="px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold cursor-pointer">Log Delay</button>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Code</th><th class="px-4 py-3">Trip</th><th class="px-4 py-3">Reason</th><th class="px-4 py-3">Minutes Lost</th><th class="px-4 py-3">Notes</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (d of overview().delays; track d.id) {
+          <tr><td class="px-4 py-3 font-mono font-bold">{{ d.delay_code }}</td><td class="px-4 py-3 font-mono">{{ d.trip_number }}</td><td class="px-4 py-3">{{ d.delay_reason }}</td><td class="px-4 py-3 font-bold text-amber-700">{{ d.delay_minutes }} mins</td><td class="px-4 py-3">{{ d.notes }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- TRIP CLOSURE -->
+  @if (activeTab() === 'closure') {
+  <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden text-xs">
+    <div class="p-4 border-b border-slate-100 font-bold text-slate-900">Active In-Transit Trips Available for Closure</div>
+    <table class="w-full text-left border-collapse">
+      <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Trip #</th><th class="px-4 py-3">Vehicle & Driver</th><th class="px-4 py-3">Start Odo</th><th class="px-4 py-3">End Odometer (KM)</th><th class="px-4 py-3 text-right">Close & Release</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (t of activeTransitTrips(); track t.id) {
+        <tr>
+          <td class="px-4 py-3 font-mono font-bold text-blue-600">{{ t.trip_number }}</td>
+          <td class="px-4 py-3">{{ t.vehicle_number }} • {{ t.driver_name }}</td>
+          <td class="px-4 py-3 font-mono">{{ t.start_odometer }} km</td>
+          <td class="px-4 py-3"><input type="number" [ngModel]="closeOdo()[t.id] ?? (+t.start_odometer + +t.planned_distance_km)" (ngModelChange)="closeOdo()[t.id] = $event" class="w-32 px-2.5 py-1 border border-slate-200 rounded-md" /></td>
+          <td class="px-4 py-3 text-right"><button type="button" (click)="closeTrip(t)" class="px-3 py-1 bg-slate-800 text-white rounded-md font-semibold cursor-pointer">Close Trip</button></td>
+        </tr>
+        } @empty { <tr><td colspan="5" class="p-8 text-center text-slate-400">No active in-transit trips to close.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  }
+  }
+</div>

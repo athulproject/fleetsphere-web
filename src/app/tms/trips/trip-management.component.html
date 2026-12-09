@@ -1,0 +1,344 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="breadcrumbItems()"
+    title="Trip Planning & Fleet Dispatch Preparation"
+    description="Create company-owned or third-party transporter trips, assign internal/external drivers, attach shipments, and approve for dispatch.">
+    <div actions class="flex items-center gap-2">
+      <button type="button" (click)="switchTab('create')"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+        <svg lucideCirclePlus class="w-3.5 h-3.5" /> Create Trip
+      </button>
+      <button type="button" (click)="loadAll()" class="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 cursor-pointer">
+        <svg lucideRotateCcw class="w-3.5 h-3.5" />
+      </button>
+    </div>
+  </app-breadcrumb>
+
+  <!-- Tabs -->
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1.5 flex flex-wrap gap-1.5">
+    <button type="button" (click)="switchTab('planning')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'planning' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideNavigation class="w-3.5 h-3.5" /> Trip Planning
+    </button>
+    <button type="button" (click)="switchTab('create')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'create' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideCirclePlus class="w-3.5 h-3.5" /> Trip Creation
+    </button>
+    <button type="button" (click)="switchTab('vehicle-assignment')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'vehicle-assignment' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideTruck class="w-3.5 h-3.5" /> Vehicle Assignment
+    </button>
+    <button type="button" (click)="switchTab('driver-assignment')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'driver-assignment' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideUserCheck class="w-3.5 h-3.5" /> Driver Assignment
+    </button>
+    <button type="button" (click)="switchTab('shipment-assignment')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'shipment-assignment' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucidePackage class="w-3.5 h-3.5" /> Shipment Assignment
+    </button>
+    <button type="button" (click)="switchTab('approval')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'approval' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideCircleCheck class="w-3.5 h-3.5" /> Trip Approval
+    </button>
+    <button type="button" (click)="switchTab('cancellation')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'cancellation' ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideCircleX class="w-3.5 h-3.5" /> Trip Cancellation
+    </button>
+    <button type="button" (click)="switchTab('history')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'history' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideClock class="w-3.5 h-3.5" /> Trip History
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <app-loading />
+  } @else {
+
+  <!-- TAB: CREATE TRIP -->
+  @if (activeTab() === 'create') {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 space-y-5 text-xs">
+    <h3 class="text-sm font-bold text-slate-900">Create New Trip (Company Fleet or Third-Party Transporter)</h3>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Operating Branch</label>
+        <select [(ngModel)]="tripForm().branch_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Branch</option>
+          @for (b of lookups().branches; track b.id) { <option [value]="b.id">{{ b.branch_name }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Route</label>
+        <select [(ngModel)]="tripForm().route_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Route</option>
+          @for (r of lookups().routes; track r.id) { <option [value]="r.id">{{ r.route_name }} ({{ r.total_distance_km }} km)</option> }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Ownership / Execution Mode</label>
+        <select [(ngModel)]="tripForm().ownership_mode"
+          (ngModelChange)="tripForm().driver_source = $event === 'TRANSPORTER' ? 'EXTERNAL' : 'INTERNAL'"
+          class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="COMPANY">Company Owned Vehicle</option>
+          <option value="TRANSPORTER">Third-Party Transporter</option>
+        </select>
+      </div>
+
+      @if (tripForm().ownership_mode === 'COMPANY') {
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Company Vehicle *</label>
+        <select [(ngModel)]="tripForm().vehicle_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Vehicle</option>
+          @for (v of lookups().companyVehicles; track v.id) {
+            <option [value]="v.id">{{ v.vehicle_number }} — {{ v.vehicle_name }} ({{ v.availability_name }})</option>
+          }
+        </select>
+      </div>
+      } @else {
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Transporter Vendor *</label>
+        <select [(ngModel)]="tripForm().vendor_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Vendor</option>
+          @for (v of lookups().vendors; track v.id) { <option [value]="v.id">{{ v.vendor_name }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Vendor Vehicle *</label>
+        <select [(ngModel)]="tripForm().vendor_vehicle_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Vendor Vehicle</option>
+          @for (vv of filteredVendorVehicles(); track vv.id) {
+            <option [value]="vv.id">{{ vv.vehicle_number }} ({{ vv.load_capacity_tons }} MT)</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Agreed Transporter Freight (₹)</label>
+        <input type="number" [(ngModel)]="tripForm().vendor_freight_cost" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      }
+
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Driver Source</label>
+        <select [(ngModel)]="tripForm().driver_source" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="INTERNAL">Internal Employee Driver</option>
+          <option value="EXTERNAL">External Transporter Driver</option>
+        </select>
+      </div>
+
+      @if (tripForm().driver_source === 'INTERNAL') {
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Internal Driver</label>
+        <select [(ngModel)]="tripForm().internal_driver_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Employee Driver</option>
+          @for (d of lookups().internalDrivers; track d.id) {
+            <option [value]="d.id">{{ d.driver_name }} ({{ d.employee_code }} - {{ d.availability_status }})</option>
+          }
+        </select>
+      </div>
+      } @else {
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">External Driver</label>
+        <select [(ngModel)]="tripForm().external_driver_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select External Driver</option>
+          @for (ed of filteredExternalDrivers(); track ed.id) {
+            <option [value]="ed.id">{{ ed.driver_name }} ({{ ed.driver_code }})</option>
+          }
+        </select>
+      </div>
+      }
+
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Planned Start</label>
+        <input type="datetime-local" [(ngModel)]="tripForm().planned_start_at" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Planned End</label>
+        <input type="datetime-local" [(ngModel)]="tripForm().planned_end_at" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">Remarks</label>
+        <input type="text" [(ngModel)]="tripForm().remarks" placeholder="Trip instructions..." class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+    </div>
+
+    @if (routeRestrictionsNotice().length > 0) {
+    <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800">
+      <strong>Route Restriction Alert:</strong>
+      @for (rr of routeRestrictionsNotice(); track rr.id) {
+        <span>{{ rr.restriction_type }} ({{ rr.restricted_start_time }} - {{ rr.restricted_end_time }}, max {{ rr.max_weight_tons }} MT)</span>
+      }
+    </div>
+    }
+
+    <div>
+      <h4 class="font-bold text-slate-800 mb-2">Attach Pending Shipments ({{ tripForm().shipment_ids.length }} selected)</h4>
+      <div class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-48 overflow-y-auto">
+        @for (s of lookups().pendingShipments; track s.id) {
+        <label class="flex items-center justify-between px-3 py-2 hover:bg-slate-50 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" [checked]="tripForm().shipment_ids.includes(s.id)" (change)="toggleTripShipment(s.id, 'create')" />
+            <span class="font-mono font-bold text-blue-600">{{ s.shipment_number }}</span>
+            <span class="font-semibold text-slate-800">{{ s.item_description }}</span>
+            <span class="text-slate-400">({{ s.customer_name }})</span>
+          </div>
+          <span class="font-mono font-semibold">{{ s.weight_tons }} MT</span>
+        </label>
+        } @empty {
+          <div class="p-3 text-slate-400">No unassigned pending shipments available.</div>
+        }
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button type="button" (click)="switchTab('planning')" class="px-4 py-2 border border-slate-200 rounded-lg">Cancel</button>
+      <button type="button" (click)="createTrip()" [disabled]="isSaving()" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">Create & Submit Trip</button>
+    </div>
+  </div>
+  }
+
+  <!-- TRIPS LIST TABLE -->
+  @if (activeTab() !== 'create') {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+            <th class="px-4 py-3">Trip #</th>
+            <th class="px-4 py-3">Mode & Vehicle</th>
+            <th class="px-4 py-3">Driver</th>
+            <th class="px-4 py-3">Route & Branch</th>
+            <th class="px-4 py-3">Load / Dist</th>
+            <th class="px-4 py-3">Trip Status</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          @for (t of visibleTrips(); track t.id) {
+          <tr class="hover:bg-slate-50/60">
+            <td class="px-4 py-3">
+              <div class="font-mono font-bold text-blue-600">{{ t.trip_number }}</div>
+              <div class="text-[11px] text-slate-400">{{ t.trip_date | date:'mediumDate' }}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-semibold text-slate-900">{{ t.vehicle_number || 'Unassigned' }}</div>
+              <div class="text-[11px] text-slate-500">{{ t.ownership_mode }} {{ t.vendor_name ? '(' + t.vendor_name + ')' : '' }}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-slate-800">{{ t.driver_name || 'Unassigned' }}</div>
+              <div class="text-[11px] text-slate-400">{{ t.driver_source }}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="text-slate-800">{{ t.route_name || 'Custom Route' }}</div>
+              <div class="text-[11px] text-slate-400">{{ t.branch_name || '—' }}</div>
+            </td>
+            <td class="px-4 py-3 font-mono">{{ t.total_load_tons }} MT • {{ t.planned_distance_km }} km</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border" [ngClass]="badgeClass(t.trip_status)">{{ t.trip_status }}</span>
+            </td>
+            <td class="px-4 py-3 text-right space-x-1.5">
+              @if (activeTab() === 'approval' && (t.trip_status === 'PENDING_APPROVAL' || t.trip_status === 'PLANNED')) {
+                <button type="button" (click)="approveTrip(t)" class="px-2.5 py-1 bg-emerald-600 text-white rounded-md text-[11px] font-semibold cursor-pointer">Approve</button>
+              }
+              @if (!['COMPLETED','CLOSED','CANCELLED'].includes(t.trip_status)) {
+                <button type="button" (click)="openTripModal(t)" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 rounded-md text-[11px] font-semibold cursor-pointer">
+                  @if (activeTab() === 'cancellation') { Cancel Trip } @else { Manage }
+                </button>
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+  }
+
+  <!-- TRIP MANAGE MODAL -->
+  @if (selectedTrip()) {
+  <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl p-5 space-y-4 text-xs max-h-[90vh] overflow-y-auto">
+      <h3 class="text-sm font-bold text-slate-900">Manage Trip {{ selectedTrip().trip_number }}</h3>
+
+      @if (activeTab() === 'vehicle-assignment' || activeTab() === 'planning') {
+      <div class="p-3.5 bg-slate-50 rounded-xl space-y-3">
+        <div class="font-bold text-slate-800">Assign Vehicle (Company or Transporter)</div>
+        <div class="grid grid-cols-2 gap-3">
+          <select [(ngModel)]="assignVehForm().ownership_mode" class="px-3 py-2 border border-slate-200 rounded-lg bg-white">
+            <option value="COMPANY">Company Fleet</option>
+            <option value="TRANSPORTER">Third-Party Transporter</option>
+          </select>
+          @if (assignVehForm().ownership_mode === 'COMPANY') {
+          <select [(ngModel)]="assignVehForm().vehicle_id" class="px-3 py-2 border border-slate-200 rounded-lg bg-white">
+            <option value="">Select Vehicle</option>
+            @for (v of lookups().companyVehicles; track v.id) { <option [value]="v.id">{{ v.vehicle_number }}</option> }
+          </select>
+          } @else {
+          <select [(ngModel)]="assignVehForm().vendor_id" class="px-3 py-2 border border-slate-200 rounded-lg bg-white">
+            <option value="">Select Vendor</option>
+            @for (v of lookups().vendors; track v.id) { <option [value]="v.id">{{ v.vendor_name }}</option> }
+          </select>
+          <select [(ngModel)]="assignVehForm().vendor_vehicle_id" class="px-3 py-2 border border-slate-200 rounded-lg bg-white col-span-2">
+            <option value="">Select Vendor Vehicle</option>
+            @for (vv of filteredVendorVehicles(); track vv.id) { <option [value]="vv.id">{{ vv.vehicle_number }}</option> }
+          </select>
+          }
+        </div>
+        <button type="button" (click)="saveVehicleAssignment()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">Save Vehicle</button>
+      </div>
+      }
+
+      @if (activeTab() === 'driver-assignment' || activeTab() === 'planning') {
+      <div class="p-3.5 bg-slate-50 rounded-xl space-y-3">
+        <div class="font-bold text-slate-800">Assign Driver (Internal or External)</div>
+        <div class="grid grid-cols-2 gap-3">
+          <select [(ngModel)]="assignDrvForm().driver_source" class="px-3 py-2 border border-slate-200 rounded-lg bg-white">
+            <option value="INTERNAL">Internal Employee</option>
+            <option value="EXTERNAL">External Transporter Driver</option>
+          </select>
+          @if (assignDrvForm().driver_source === 'INTERNAL') {
+          <select [(ngModel)]="assignDrvForm().internal_driver_id" class="px-3 py-2 border border-slate-200 rounded-lg bg-white">
+            <option value="">Select Employee Driver</option>
+            @for (d of lookups().internalDrivers; track d.id) { <option [value]="d.id">{{ d.driver_name }}</option> }
+          </select>
+          } @else {
+          <select [(ngModel)]="assignDrvForm().external_driver_id" class="px-3 py-2 border border-slate-200 rounded-lg bg-white">
+            <option value="">Select External Driver</option>
+            @for (ed of filteredExternalDrivers(); track ed.id) { <option [value]="ed.id">{{ ed.driver_name }}</option> }
+          </select>
+          }
+        </div>
+        <button type="button" (click)="saveDriverAssignment()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold cursor-pointer">Save Driver</button>
+      </div>
+      }
+
+      @if (activeTab() === 'shipment-assignment' || activeTab() === 'planning') {
+      <div class="p-3.5 bg-slate-50 rounded-xl space-y-2">
+        <div class="font-bold text-slate-800">Attach Additional Shipments</div>
+        <div class="max-h-36 overflow-y-auto divide-y divide-slate-200 bg-white rounded-lg border border-slate-200">
+          @for (s of lookups().pendingShipments; track s.id) {
+          <label class="flex items-center justify-between px-3 py-1.5 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="checkbox" [checked]="assignShpIds().includes(s.id)" (change)="toggleTripShipment(s.id, 'assign')" /> {{ s.shipment_number }} - {{ s.item_description }}</span>
+            <span>{{ s.weight_tons }} MT</span>
+          </label>
+          } @empty { <div class="p-2 text-slate-400">No pending shipments.</div> }
+        </div>
+        <button type="button" (click)="saveShipmentAssignment()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold cursor-pointer">Attach Selected</button>
+      </div>
+      }
+
+      @if (activeTab() === 'cancellation' || activeTab() === 'planning') {
+      <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-xl space-y-2">
+        <div class="font-bold text-rose-800">Cancel Trip</div>
+        <input type="text" [(ngModel)]="cancelReason" placeholder="Mandatory cancellation reason..." class="w-full px-3 py-2 border border-rose-200 rounded-lg bg-white" />
+        <button type="button" (click)="confirmCancelTrip()" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg font-semibold cursor-pointer">Confirm Cancel Trip</button>
+      </div>
+      }
+
+      <div class="flex justify-end">
+        <button type="button" (click)="selectedTrip.set(null)" class="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>
