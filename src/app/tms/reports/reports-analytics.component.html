@@ -1,0 +1,75 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="breadcrumbItems()"
+    title="Enterprise Fleet Analytics & Reporting Suite"
+    description="Real-time operational, utilization, cost, maintenance, fuel, and delivery performance reports with branch and date filters.">
+    <div actions class="flex items-center gap-2">
+      <button type="button" (click)="exportCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+        <svg lucideDownload class="w-3.5 h-3.5" /> Export CSV
+      </button>
+      <button type="button" (click)="runReport()" class="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 cursor-pointer"><svg lucideRotateCcw class="w-3.5 h-3.5" /></button>
+    </div>
+  </app-breadcrumb>
+
+  <!-- 11 Report Tabs -->
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1.5 flex flex-wrap gap-1">
+    @for (c of catalog; track c.id) {
+    <button type="button" (click)="selectReport(c.id)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeReport() === c.id ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideBarChart class="w-3.5 h-3.5" /> {{ c.label }}
+    </button>
+    }
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+    <input type="date" [(ngModel)]="filters().fromDate" class="px-3 py-2 border border-slate-200 rounded-lg" />
+    <input type="date" [(ngModel)]="filters().toDate" class="px-3 py-2 border border-slate-200 rounded-lg" />
+    <select [(ngModel)]="filters().branchId" class="px-3 py-2 border border-slate-200 rounded-lg">
+      <option value="">All Branches</option>
+      @for (b of lookups().branches; track b.id) { <option [value]="b.id">{{ b.branch_name }}</option> }
+    </select>
+    <select [(ngModel)]="filters().regionId" class="px-3 py-2 border border-slate-200 rounded-lg">
+      <option value="">All Regions</option>
+      @for (rg of lookups().regions; track rg.id) { <option [value]="rg.id">{{ rg.region_name }}</option> }
+    </select>
+    <button type="button" (click)="runReport()" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">Apply Filters</button>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  @if (summaryEntries().length > 0) {
+  <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+    @for (kv of summaryEntries(); track kv[0]) {
+    <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+      <p class="text-[11px] font-semibold text-slate-400 uppercase">{{ kv[0] }}</p>
+      <h4 class="text-xl font-bold text-slate-900 mt-1">{{ kv[1] }}</h4>
+    </div>
+    }
+  </div>
+  }
+
+  @if (isLoading()) { <app-loading /> } @else {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden text-xs">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+            @for (col of columns(); track col) { <th class="px-4 py-3 whitespace-nowrap">{{ col }}</th> }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (row of rows(); track $index) {
+          <tr class="hover:bg-slate-50/60">
+            @for (col of columns(); track col) {
+              <td class="px-4 py-3 whitespace-nowrap">{{ row[col] ?? '—' }}</td>
+            }
+          </tr>
+          } @empty {
+            <tr><td colspan="10" class="p-8 text-center text-slate-400">No report rows matched the selected filters.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+</div>

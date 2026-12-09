@@ -1,0 +1,189 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="breadcrumbItems()"
+    title="Enterprise Approval Workflow Engine"
+    description="Configure multi-level approval hierarchies across Trips, Maintenance, and Expenses, and process pending authorizations.">
+    <div actions class="flex items-center gap-2">
+      <a [routerLink]="'/' + role() + '/master/approval-level'" class="px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Approval Levels</a>
+      <button type="button" (click)="loadAll()" class="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 cursor-pointer"><svg lucideRotateCcw class="w-3.5 h-3.5" /></button>
+    </div>
+  </app-breadcrumb>
+
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1.5 flex flex-wrap gap-1.5">
+    <button type="button" (click)="switchTab('pending')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'pending' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideCircleCheck class="w-3.5 h-3.5" /> Pending Approvals ({{ pendingRequests().length }})
+    </button>
+    <button type="button" (click)="switchTab('configuration')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'configuration' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideSlidersHorizontal class="w-3.5 h-3.5" /> Workflow Configuration
+    </button>
+    <button type="button" (click)="switchTab('assignment')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'assignment' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideUsers class="w-3.5 h-3.5" /> Approval Assignment
+    </button>
+    <button type="button" (click)="switchTab('history')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+      [ngClass]="activeTab() === 'history' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'">
+      <svg lucideFileText class="w-3.5 h-3.5" /> Approval History
+    </button>
+  </div>
+
+  @if (isLoading()) { <app-loading /> } @else {
+
+  @if (activeTab() === 'pending') {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+            <th class="px-4 py-3">Request #</th>
+            <th class="px-4 py-3">Module</th>
+            <th class="px-4 py-3">Entity Ref</th>
+            <th class="px-4 py-3">Summary</th>
+            <th class="px-4 py-3">Amount</th>
+            <th class="px-4 py-3">Requested By</th>
+            <th class="px-4 py-3 text-right">Decision</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          @for (r of pendingRequests(); track r.id) {
+          <tr class="hover:bg-slate-50/60">
+            <td class="px-4 py-3 font-mono font-bold text-blue-600">{{ r.request_number }}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[10px]">{{ r.module_type }}</span></td>
+            <td class="px-4 py-3 font-mono font-semibold">{{ r.entity_code }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ r.summary }}</td>
+            <td class="px-4 py-3 font-mono font-semibold">₹{{ r.amount }}</td>
+            <td class="px-4 py-3 text-slate-500">{{ r.requested_by }}</td>
+            <td class="px-4 py-3 text-right space-x-1.5">
+              <button type="button" (click)="decide(r, 'APPROVED')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-md font-semibold text-[11px] cursor-pointer">Approve</button>
+              <button type="button" (click)="decide(r, 'REJECTED')" class="px-2.5 py-1 bg-rose-600 text-white rounded-md font-semibold text-[11px] cursor-pointer">Reject</button>
+            </td>
+          </tr>
+          } @empty {
+            <tr><td colspan="7" class="p-8 text-center text-slate-400">No pending approvals.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (activeTab() === 'configuration') {
+  <div class="space-y-4 text-xs">
+    <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">Create / Update Workflow Rule</h3>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <select [(ngModel)]="wfForm().module_type" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="TRIP">TRIP</option>
+          <option value="MAINTENANCE">MAINTENANCE</option>
+          <option value="EXPENSE">EXPENSE</option>
+          <option value="ORDER">ORDER</option>
+        </select>
+        <input type="text" [(ngModel)]="wfForm().workflow_name" placeholder="Workflow Name *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+        <select [(ngModel)]="wfForm().branch_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">All Branches</option>
+          @for (b of configData().branches; track b.id) { <option [value]="b.id">{{ b.branch_name }}</option> }
+        </select>
+        <input type="number" [(ngModel)]="wfForm().auto_approve_below_amount" placeholder="Auto Approve Below (₹)" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      </div>
+      <div class="flex justify-end">
+        <button type="button" (click)="saveWorkflow()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">
+          <svg lucidePlus class="w-3.5 h-3.5" /> Save Workflow Rule
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+          <th class="px-4 py-3">Code</th><th class="px-4 py-3">Module</th><th class="px-4 py-3">Workflow Name</th><th class="px-4 py-3">Branch</th><th class="px-4 py-3">Auto-Approve Limit</th>
+        </tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (w of configData().workflows; track w.id) {
+          <tr>
+            <td class="px-4 py-3 font-mono font-bold">{{ w.workflow_code }}</td>
+            <td class="px-4 py-3">{{ w.module_type }}</td>
+            <td class="px-4 py-3 font-semibold">{{ w.workflow_name }}</td>
+            <td class="px-4 py-3">{{ w.branch_name || 'All Branches' }}</td>
+            <td class="px-4 py-3 font-mono">₹{{ w.auto_approve_below_amount }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (activeTab() === 'assignment') {
+  <div class="space-y-4 text-xs">
+    <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">Assign Approver to Workflow Level</h3>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <select [(ngModel)]="assignForm().workflow_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Workflow</option>
+          @for (w of configData().workflows; track w.id) { <option [value]="w.id">{{ w.workflow_name }} ({{ w.module_type }})</option> }
+        </select>
+        <select [(ngModel)]="assignForm().level_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Select Level</option>
+          @for (l of configData().levels; track l.id) { <option [value]="l.id">{{ l.level_name }}</option> }
+        </select>
+        <select [(ngModel)]="assignForm().role_code" class="px-3 py-2 border border-slate-200 rounded-lg">
+          @for (r of configData().roles; track r.c_role_code) { <option [value]="r.c_role_code">Role: {{ r.c_role_name }}</option> }
+        </select>
+        <select [(ngModel)]="assignForm().employee_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+          <option value="">Specific Employee (Optional)</option>
+          @for (e of configData().employees; track e.id) { <option [value]="e.id">{{ e.full_name }}</option> }
+        </select>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" (click)="saveAssignment()" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">Add Approver Assignment</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+          <th class="px-4 py-3">Workflow</th><th class="px-4 py-3">Level</th><th class="px-4 py-3">Role / Employee</th><th class="px-4 py-3">SLA (Hrs)</th><th class="px-4 py-3 text-right">Remove</th>
+        </tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (a of configData().assignments; track a.id) {
+          <tr>
+            <td class="px-4 py-3 font-semibold">{{ a.workflow_name }} ({{ a.module_type }})</td>
+            <td class="px-4 py-3">{{ a.level_name }}</td>
+            <td class="px-4 py-3">{{ a.role_code || '' }} {{ a.employee_name ? '• ' + a.employee_name : '' }}</td>
+            <td class="px-4 py-3">{{ a.sla_hours }}h</td>
+            <td class="px-4 py-3 text-right">
+              <button type="button" (click)="removeAssignment(a.id)" class="text-rose-600 hover:underline cursor-pointer"><svg lucideTrash2 class="w-3.5 h-3.5 inline" /></button>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (activeTab() === 'history') {
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden text-xs">
+    <table class="w-full text-left border-collapse">
+      <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+        <th class="px-4 py-3">Request #</th><th class="px-4 py-3">Module</th><th class="px-4 py-3">Entity</th><th class="px-4 py-3">Summary</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Decided By</th><th class="px-4 py-3">Remarks</th>
+      </tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (h of historyRequests(); track h.id) {
+        <tr>
+          <td class="px-4 py-3 font-mono font-bold">{{ h.request_number }}</td>
+          <td class="px-4 py-3">{{ h.module_type }}</td>
+          <td class="px-4 py-3 font-mono">{{ h.entity_code }}</td>
+          <td class="px-4 py-3">{{ h.summary }}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="h.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' : h.status === 'REJECTED' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'">{{ h.status }}</span></td>
+          <td class="px-4 py-3">{{ h.decided_by || '—' }}</td>
+          <td class="px-4 py-3 text-slate-500">{{ h.remarks || '—' }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+  }
+</div>

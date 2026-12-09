@@ -1,0 +1,165 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="breadcrumbItems()"
+    title="Fuel, Advances, Expenses & Trip Costing"
+    description="Track vehicle refuelling, km/L mileage, toll & parking costs, driver cash advances, expense approvals, and end-to-end trip profitability.">
+    <div actions class="flex items-center gap-2">
+      <a [routerLink]="'/' + role() + '/master/fuel-card'" class="px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Fuel Cards</a>
+      <button type="button" (click)="loadOverview()" class="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 cursor-pointer"><svg lucideRotateCcw class="w-3.5 h-3.5" /></button>
+    </div>
+  </app-breadcrumb>
+
+  <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1.5 flex flex-wrap gap-1">
+    <button type="button" (click)="switchTab('fuel-entry')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'fuel-entry' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideFuel class="w-3.5 h-3.5" /> Fuel Entry</button>
+    <button type="button" (click)="switchTab('consumption')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'consumption' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideBarChart class="w-3.5 h-3.5" /> Consumption</button>
+    <button type="button" (click)="switchTab('toll')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'toll' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideDollarSign class="w-3.5 h-3.5" /> Toll Entry</button>
+    <button type="button" (click)="switchTab('parking')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'parking' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideDollarSign class="w-3.5 h-3.5" /> Parking</button>
+    <button type="button" (click)="switchTab('advance')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'advance' ? 'bg-amber-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideDollarSign class="w-3.5 h-3.5" /> Driver Advance</button>
+    <button type="button" (click)="switchTab('expenses')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'expenses' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideFileText class="w-3.5 h-3.5" /> Trip Expenses</button>
+    <button type="button" (click)="switchTab('approval')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'approval' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideCircleCheck class="w-3.5 h-3.5" /> Expense Approval</button>
+    <button type="button" (click)="switchTab('costing')" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer" [ngClass]="activeTab() === 'costing' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'"><svg lucideBarChart class="w-3.5 h-3.5" /> Trip Costing</button>
+  </div>
+
+  @if (isLoading()) { <app-loading /> } @else {
+
+  @if (activeTab() === 'fuel-entry' || activeTab() === 'consumption') {
+  <div class="space-y-4 text-xs">
+    @if (activeTab() === 'fuel-entry') {
+    <div class="bg-white p-4 rounded-xl border border-slate-200/80 grid grid-cols-1 md:grid-cols-6 gap-3">
+      <select [(ngModel)]="fuelForm().vehicle_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Vehicle *</option>
+        @for (v of overview().lookups.vehicles; track v.id) { <option [value]="v.id">{{ v.vehicle_number }}</option> }
+      </select>
+      <select [(ngModel)]="fuelForm().trip_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Trip (Optional)</option>
+        @for (t of overview().lookups.trips; track t.id) { <option [value]="t.id">{{ t.trip_number }}</option> }
+      </select>
+      <input type="number" step="0.1" [(ngModel)]="fuelForm().quantity_litres" placeholder="Litres *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="number" step="0.1" [(ngModel)]="fuelForm().rate_per_litre" placeholder="Rate / L *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="number" [(ngModel)]="fuelForm().odometer_reading" placeholder="Odometer KM" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <button type="button" (click)="addFuelEntry()" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer">Save Fuel Entry</button>
+    </div>
+    }
+    <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Entry #</th><th class="px-4 py-3">Vehicle / Trip</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Qty (L)</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Odometer</th><th class="px-4 py-3">Mileage (km/L)</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (f of overview().fuelEntries; track f.id) {
+          <tr>
+            <td class="px-4 py-3 font-mono font-bold">{{ f.entry_number }}</td>
+            <td class="px-4 py-3 font-semibold">{{ f.vehicle_number || '—' }} <span class="text-slate-400">{{ f.trip_number || '' }}</span></td>
+            <td class="px-4 py-3">{{ f.fill_date | date:'mediumDate' }}</td>
+            <td class="px-4 py-3">{{ f.quantity_litres }} L</td>
+            <td class="px-4 py-3 font-mono font-semibold">₹{{ f.total_amount }}</td>
+            <td class="px-4 py-3 font-mono">{{ f.odometer_reading }} km</td>
+            <td class="px-4 py-3 font-bold text-emerald-700">{{ f.mileage_kmpl }} km/L</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (activeTab() === 'advance') {
+  <div class="space-y-4 text-xs">
+    <div class="bg-white p-4 rounded-xl border border-amber-200 grid grid-cols-1 md:grid-cols-5 gap-3">
+      <select [(ngModel)]="advForm().trip_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Trip (Optional)</option>
+        @for (t of overview().lookups.trips; track t.id) { <option [value]="t.id">{{ t.trip_number }}</option> }
+      </select>
+      <select [(ngModel)]="advForm().employee_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Internal Driver</option>
+        @for (d of overview().lookups.internalDrivers; track d.id) { <option [value]="d.id">{{ d.driver_name }}</option> }
+      </select>
+      <input type="number" [(ngModel)]="advForm().amount" placeholder="Advance Amount (₹) *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="text" [(ngModel)]="advForm().remarks" placeholder="Purpose" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <button type="button" (click)="issueAdvance()" class="px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold cursor-pointer">Issue Advance</button>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Adv #</th><th class="px-4 py-3">Driver</th><th class="px-4 py-3">Trip</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Settled</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Action</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (a of overview().advances; track a.id) {
+          <tr>
+            <td class="px-4 py-3 font-mono font-bold">{{ a.advance_number }}</td>
+            <td class="px-4 py-3 font-semibold">{{ a.driver_name || '—' }}</td>
+            <td class="px-4 py-3 font-mono">{{ a.trip_number || '—' }}</td>
+            <td class="px-4 py-3 font-mono">₹{{ a.amount }}</td>
+            <td class="px-4 py-3 font-mono">₹{{ a.settled_amount }}</td>
+            <td class="px-4 py-3">{{ a.status }}</td>
+            <td class="px-4 py-3 text-right"><button type="button" (click)="settleAdvance(a)" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white rounded-md cursor-pointer">Settle</button></td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (activeTab() === 'toll' || activeTab() === 'parking' || activeTab() === 'expenses' || activeTab() === 'approval') {
+  <div class="space-y-4 text-xs">
+    @if (activeTab() !== 'approval') {
+    <div class="bg-white p-4 rounded-xl border border-slate-200/80 grid grid-cols-1 md:grid-cols-6 gap-3">
+      <select [(ngModel)]="expForm().trip_id" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="">Trip</option>
+        @for (t of overview().lookups.trips; track t.id) { <option [value]="t.id">{{ t.trip_number }}</option> }
+      </select>
+      <select [(ngModel)]="expForm().expense_category" class="px-3 py-2 border border-slate-200 rounded-lg">
+        <option value="TOLL">TOLL</option><option value="PARKING">PARKING</option><option value="FOOD_BATA">FOOD_BATA</option><option value="LOADING_UNLOADING">LOADING_UNLOADING</option><option value="REPAIR_ROADSIDE">REPAIR_ROADSIDE</option><option value="OTHER">OTHER</option>
+      </select>
+      <input type="number" [(ngModel)]="expForm().amount" placeholder="Amount (₹) *" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="text" [(ngModel)]="expForm().location_or_plaza" placeholder="Plaza / Yard / Location" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <input type="text" [(ngModel)]="expForm().receipt_reference" placeholder="Receipt / FASTag Ref" class="px-3 py-2 border border-slate-200 rounded-lg" />
+      <button type="button" (click)="addExpense()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-semibold cursor-pointer">Log Expense</button>
+    </div>
+    }
+    <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Exp #</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Trip</th><th class="px-4 py-3">Location / Plaza</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Approval</th><th class="px-4 py-3 text-right">Action</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (e of filteredExpenses(); track e.id) {
+          <tr>
+            <td class="px-4 py-3 font-mono font-bold">{{ e.expense_number }}</td>
+            <td class="px-4 py-3 font-semibold">{{ e.expense_category }}</td>
+            <td class="px-4 py-3 font-mono">{{ e.trip_number || '—' }}</td>
+            <td class="px-4 py-3">{{ e.location_or_plaza || '—' }}</td>
+            <td class="px-4 py-3 font-mono font-bold">₹{{ e.amount }}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="e.approval_status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' : e.approval_status === 'REJECTED' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'">{{ e.approval_status }}</span></td>
+            <td class="px-4 py-3 text-right space-x-1">
+              @if (e.approval_status === 'PENDING') {
+                <button type="button" (click)="approveExpense(e, 'APPROVED')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-md cursor-pointer">Approve</button>
+                <button type="button" (click)="approveExpense(e, 'REJECTED')" class="px-2.5 py-1 bg-rose-600 text-white rounded-md cursor-pointer">Reject</button>
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  @if (activeTab() === 'costing') {
+  <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden text-xs">
+    <table class="w-full text-left border-collapse">
+      <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 uppercase"><th class="px-4 py-3">Trip #</th><th class="px-4 py-3">Vehicle</th><th class="px-4 py-3">Freight Revenue</th><th class="px-4 py-3">Fuel</th><th class="px-4 py-3">Toll & Parking</th><th class="px-4 py-3">Vendor / Other</th><th class="px-4 py-3">Total Cost</th><th class="px-4 py-3">Net Margin</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (tc of overview().tripCosting; track tc.trip_id) {
+        <tr>
+          <td class="px-4 py-3 font-mono font-bold text-blue-600">{{ tc.trip_number }}</td>
+          <td class="px-4 py-3">{{ tc.vehicle_number }} ({{ tc.ownership_mode }})</td>
+          <td class="px-4 py-3 font-mono font-semibold">₹{{ tc.freight_revenue }}</td>
+          <td class="px-4 py-3 font-mono">₹{{ tc.fuel_cost }}</td>
+          <td class="px-4 py-3 font-mono">₹{{ +tc.toll_cost + +tc.parking_cost }}</td>
+          <td class="px-4 py-3 font-mono">₹{{ +tc.vendor_freight_cost + +tc.other_expense_cost }}</td>
+          <td class="px-4 py-3 font-mono font-bold text-rose-700">₹{{ tc.total_cost }}</td>
+          <td class="px-4 py-3 font-mono font-bold" [ngClass]="tc.net_margin >= 0 ? 'text-emerald-700' : 'text-rose-700'">₹{{ tc.net_margin }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+  }
+</div>
